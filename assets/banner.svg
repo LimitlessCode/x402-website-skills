@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-label="x402.website — official AI agent and developer skills for buying and selling digital products with USDC on Base over HTTP 402">
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="656" viewBox="0 0 1280 656" role="img" aria-label="x402.website — official AI agent and developer skills for buying and selling digital products with USDC on Base over HTTP 402">
   <defs>
     <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
       <path d="M32 0H0V32" fill="none" stroke="#18181b" stroke-width="1"/>
@@ -7,10 +7,10 @@
       <line x1="0" y1="0" x2="0" y2="12" stroke="#221f38" stroke-width="2"/>
     </pattern>
   </defs>
-  <rect width="1280" height="640" rx="28" fill="#09090b"/>
-  <rect x="1" y="1" width="1278" height="638" rx="27" fill="none" stroke="#27272a" stroke-width="2"/>
-  <rect x="650" y="0" width="630" height="640" fill="url(#grid)" opacity="0.8"/>
-  <rect x="900" y="0" width="380" height="640" fill="url(#hatch)" opacity="0.5"/>
+  <rect width="1280" height="656" rx="24" fill="#09090b"/>
+  <rect x="1" y="1" width="1278" height="654" rx="23" fill="none" stroke="#27272a" stroke-width="2"/>
+  <rect x="650" y="0" width="630" height="656" fill="url(#grid)" opacity="0.8"/>
+  <rect x="900" y="0" width="380" height="656" fill="url(#hatch)" opacity="0.5"/>
   <!-- brand mark -->
   <rect x="64" y="56" width="64" height="64" rx="16" fill="#18181b" stroke="#3f3f46" stroke-width="2"/>
   <path d="M85 80 L105 98 L85 116" fill="none" stroke="#a78bfa" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>

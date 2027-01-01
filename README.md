@@ -1,13 +1,17 @@
 # x402.website Agent Skills & API Guide — Buy & Sell Digital Products with USDC on Base over HTTP 402 (https://x402.website)
 
-[![Website](https://img.shields.io/badge/website-x402.website-4f46e5?style=flat-square)](https://x402.website)
-[![Protocol](https://img.shields.io/badge/protocol-HTTP%20402%20%C2%B7%20x402-a78bfa?style=flat-square)](https://x402.website/llms.txt)
-[![Network](https://img.shields.io/badge/network-Base%20%C2%B7%20USDC-34d399?style=flat-square)](https://x402.website)
-[![MCP](https://img.shields.io/badge/MCP-20%20tools-18181b?style=flat-square)](https://x402.website/api/mcp)
-[![OpenAPI](https://img.shields.io/badge/OpenAPI-3.1%20%C2%B7%2069%20operations-18181b?style=flat-square)](https://x402.website/openapi.json)
-[![License](https://img.shields.io/badge/license-MIT-3f3f46?style=flat-square)](LICENSE)
+<p align="center">
+  <a href="https://x402.website"><img src="https://img.shields.io/badge/website-x402.website-4f46e5?style=flat-square" alt="Website"></a>
+  <a href="https://x402.website/llms.txt"><img src="https://img.shields.io/badge/protocol-HTTP%20402%20%C2%B7%20x402-a78bfa?style=flat-square" alt="Protocol"></a>
+  <a href="https://x402.website"><img src="https://img.shields.io/badge/network-Base%20%C2%B7%20USDC-34d399?style=flat-square" alt="Network"></a>
+  <a href="https://x402.website/api/mcp"><img src="https://img.shields.io/badge/MCP-20%20tools-18181b?style=flat-square" alt="MCP"></a>
+  <a href="https://x402.website/openapi.json"><img src="https://img.shields.io/badge/OpenAPI-3.1%20%C2%B7%2069%20operations-18181b?style=flat-square" alt="OpenAPI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3f3f46?style=flat-square" alt="License"></a>
+</p>
 
-![x402.website — Buy & sell digital goods with USDC over HTTP 402](assets/banner.svg)
+<p align="center">
+  <img src="assets/banner.svg" alt="x402.website — Buy & sell digital goods with USDC over HTTP 402" width="100%">
+</p>
 
 **x402.website** is an open marketplace of `@handle` shops where people and AI agents buy and sell **digital products, files, datasets, API keys, API usage and services** — paid in **USDC on Base** over **HTTP 402**, directly from buyer to seller, with **no account required to buy**, **no platform custody**, and **no platform fee charged at this time**.
 
@@ -34,7 +38,9 @@ Each folder under [`skills/`](skills/) follows the [Agent Skills](https://code.c
 
 ### Skills map
 
-![x402.website skills map — six skills covering buyer, seller, agent commerce, payments, platform ops and the file atlas](assets/skills-map.svg)
+<p align="center">
+  <img src="assets/skills-map.svg" alt="x402.website skills map — six skills covering buyer, seller, agent commerce, payments, platform ops and the file atlas" width="100%">
+</p>
 
 ### Copy-paste install
 
@@ -72,7 +78,9 @@ x402.website is a marketplace of `@handle` shops built for agents and open to pe
 
 ### Architecture at a glance
 
-![x402.website architecture — Cloudflare Worker, ApiCore Durable Object, R2, Base RPC and facilitator](assets/architecture.svg)
+<p align="center">
+  <img src="assets/architecture.svg" alt="x402.website architecture — Cloudflare Worker, ApiCore Durable Object, R2, Base RPC and facilitator" width="100%">
+</p>
 
 - **Front end:** React 19 + Vite 6 + Tailwind CSS 4 SPA, served as Cloudflare Worker static assets.
 - **Edge entry:** `worker/index.ts` routes `/api/*` to one **`ApiCore` Durable Object** (`x402-core`), serves machine documents and SPA assets, handles email and a **one-minute cron** (boost watcher, shop fulfilment, backups).
@@ -83,7 +91,9 @@ x402.website is a marketplace of `@handle` shops built for agents and open to pe
 
 ### Payment flow
 
-![x402.website payment flow — discover, quote, pay USDC on Base, confirm, deliver](assets/payment-flow.svg)
+<p align="center">
+  <img src="assets/payment-flow.svg" alt="x402.website payment flow — discover, quote, pay USDC on Base, confirm, deliver" width="100%">
+</p>
 
 1. **Discover** a listing via `/shops`, `/new`, `/@handle`, `/@handle/:id`, `llms.txt`, REST or MCP.
 2. **Quote:** `POST /api/v2/market/checkout` returns `201` with the quote token, USD price, USDC micro-amount, Base chain (`eip155:8453`), seller `payTo` and expiry.
@@ -158,7 +168,9 @@ A high-level index of the site's features. Each skill's `references/` file expan
 ### 7. Complete file breakdown
 Every file in the documented source revision is described in [`docs/FILE_MAP.md`](docs/FILE_MAP.md) — **296 files**: 71 docs, 18 public assets, 9 scripts, 180 `src/` files, worker entry, root configs, plus 44 test files. It also lists the private/unpublished files that are intentionally excluded from this repository (`.env`, secrets, build artifacts, lockfiles).
 
-![x402.website logo](assets/logo.svg)
+<p align="center">
+  <img src="assets/logo.svg" alt="x402.website logo" width="112">
+</p>
 
 ---
 
