@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" role="img" aria-label="x402.website skills map: six skills covering buyer marketplace, seller studio, agent commerce, payments and fulfilment, platform operations, and file atlas">
+  <rect width="1280" height="720" rx="24" fill="#09090b"/>
+  <rect x="1" y="1" width="1278" height="718" rx="23" fill="none" stroke="#27272a" stroke-width="2"/>
+  <text x="56" y="64" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" letter-spacing="2" fill="#a78bfa">SKILLS IN THIS REPOSITORY · x402.website</text>
+  <text x="56" y="108" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="40" font-weight="800" letter-spacing="-1.4" fill="#f4f4f5">Six skills. Every feature of the marketplace.</text>
+  <text x="56" y="142" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="17" fill="#a1a1aa">Install any folder under <tspan font-family="ui-monospace, monospace" fill="#d4d4d8">skills/</tspan> as an agent skill, or read it as a complete field manual.</text>
+
+  <!-- cards row 1 -->
+  <g>
+    <rect x="56" y="184" width="374" height="220" rx="18" fill="#101013" stroke="#27272a" stroke-width="2"/>
+    <rect x="80" y="208" width="42" height="42" rx="11" fill="#241f45" stroke="#a78bfa"/>
+    <path d="M94 229 H108 M101 222 V236" stroke="#a78bfa" stroke-width="2.5" stroke-linecap="round"/>
+    <text x="138" y="226" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#a78bfa">SKILL 01</text>
+    <text x="138" y="250" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="20" font-weight="750" fill="#f4f4f5">x402-buyer-marketplace</text>
+    <text x="80" y="294" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="14" fill="#a1a1aa">Browse, search, checkout, order</text>
+    <text x="80" y="316" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="14" fill="#a1a1aa">tracking, downloads, receipts,</text>
+    <text x="80" y="338" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="14" fill="#a1a1aa">reviews and buyer messaging.</text>
+    <text x="80" y="378" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#71717a">/browse · /shops · /@handle · /new</text>
+
+    <rect x="452" y="184" width="374" height="220" rx="18" fill="#101013" stroke="#27272a" stroke-width="2"/>
+    <rect x="476" y="208" width="42" height="42" rx="11" fill="#241f45" stroke="#a78bfa"/>
+    <path d="M490 236 L497 219 L504 236 M492 231 H502" fill="none" stroke="#a78bfa" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="534" y="226" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#a78bfa">SKILL 02</text>
+    <text x="534" y="250" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="20" font-weight="750" fill="#f4f4f5">x402-seller-studio</text>
+    <text x="476" y="294" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="14" fill="#a1a1aa">Open a shop, profile, payout,</text>
+    <text x="476" y="316" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="14" fill="#a1a1aa">products/services/API keys, pins,</text>
+    <text x="476" y="338" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="14" fill="#a1a1aa">orders, deliveries and boosts.</text>
+    <text x="476" y="378" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#71717a">/console · /new · /@you</text>
+
+    <rect x="848" y="184" width="376" height="220" rx="18" fill="#101013" stroke="#a78bfa" stroke-width="2"/>
+    <rect x="872" y="208" width="42" height="42" rx="11" fill="#241f45" stroke="#a78bfa"/>
+    <path d="M884 224 L890 229 L884 234 M894 236 H902" fill="none" stroke="#a78bfa" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="930" y="226" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#a78bfa">SKILL 03</text>
+    <text x="930" y="250" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="20" font-weight="750" fill="#f4f4f5">x402-agent-commerce</text>
+    <text x="872" y="294" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="14" fill="#a1a1aa">HTTP 402, REST, MCP tools, OAuth,</text>
+    <text x="872" y="316" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="14" fill="#a1a1aa">discovery docs, idempotency,</text>
+    <text x="872" y="338" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="14" fill="#a1a1aa">webhooks and machine buying.</text>
+    <text x="872" y="378" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#71717a">/llms.txt · /openapi.json · /api/mcp</text>
+  </g>
+  <!-- cards row 2 -->
+  <g>
+    <rect x="56" y="424" width="374" height="220" rx="18" fill="#101013" stroke="#27272a" stroke-width="2"/>
+    <rect x="80" y="448" width="42" height="42" rx="11" fill="#0f2a20" stroke="#34d399"/>
+    <path d="M101 459 V479 M91 469 H111" stroke="#34d399" stroke-width="2.5" stroke-linecap="round"/>
+    <text x="138" y="466" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#34d399">SKILL 04</text>
+    <text x="138" y="490" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="20" font-weight="750" fill="#f4f4f5">x402-payments-fulfillment</text>
+    <text x="80" y="534" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="14" fill="#a1a1aa">Direct USDC and gasless EIP-3009,</text>
+    <text x="80" y="556" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="14" fill="#a1a1aa">quotes, ledgers, fees, boosts, R2</text>
+    <text x="80" y="578" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="14" fill="#a1a1aa">delivery and auto-fulfilment.</text>
+    <text x="80" y="618" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#71717a">Base · USDC · R2 · webhooks</text>
+
+    <rect x="452" y="424" width="374" height="220" rx="18" fill="#101013" stroke="#27272a" stroke-width="2"/>
+    <rect x="476" y="448" width="42" height="42" rx="11" fill="#241f45" stroke="#a78bfa"/>
+    <path d="M491 459 H503 V480 H491 Z M494 465 H500 M494 470 H500" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round"/>
+    <text x="534" y="466" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#a78bfa">SKILL 05</text>
+    <text x="534" y="490" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="20" font-weight="750" fill="#f4f4f5">x402-platform-ops</text>
+    <text x="476" y="534" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="14" fill="#a1a1aa">Cloudflare Worker + Durable Object,</text>
+    <text x="476" y="556" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="14" fill="#a1a1aa">console/admin, analytics, security,</text>
+    <text x="476" y="578" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="14" fill="#a1a1aa">SEO/SSR, staging, tests and deploy.</text>
+    <text x="476" y="618" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#71717a">wrangler · snapshot · console</text>
+
+    <rect x="848" y="424" width="376" height="220" rx="18" fill="#101013" stroke="#27272a" stroke-width="2"/>
+    <rect x="872" y="448" width="42" height="42" rx="11" fill="#18181b" stroke="#3f3f46"/>
+    <path d="M885 466 H901 M885 472 H901 M885 478 H895" stroke="#d4d4d8" stroke-width="2.5" stroke-linecap="round"/>
+    <text x="930" y="466" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#d4d4d8">SKILL 06 / ATLAS</text>
+    <text x="930" y="490" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="20" font-weight="750" fill="#f4f4f5">x402-file-atlas</text>
+    <text x="872" y="534" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="14" fill="#a1a1aa">Complete breakdown of the site and</text>
+    <text x="872" y="556" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="14" fill="#a1a1aa">every source, doc, script, asset</text>
+    <text x="872" y="578" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="14" fill="#a1a1aa">and test file in the repository.</text>
+    <text x="872" y="618" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#71717a">docs/FILE_MAP.md · architecture</text>
+  </g>
+  <text x="56" y="690" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" fill="#71717a">https://x402.website · official skills repository · MIT licensed docs and SVG artwork</text>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="x402.website logo">
+  <rect width="256" height="256" rx="56" fill="#09090b"/>
+  <rect x="2" y="2" width="252" height="252" rx="54" fill="none" stroke="#27272a" stroke-width="4"/>
+  <rect x="36" y="36" width="184" height="184" rx="38" fill="#18181b" stroke="#3f3f46" stroke-width="2"/>
+  <path d="M72 86 L122 128 L72 170" fill="none" stroke="#a78bfa" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M128 170 H184" stroke="#f4f4f5" stroke-width="15" stroke-linecap="round"/>
+  <rect x="146" y="70" width="38" height="38" rx="10" fill="#4f46e5"/>
+  <circle cx="165" cy="89" r="9" fill="#c4b5fd"/>
+  <circle cx="58" cy="58" r="5" fill="#34d399"/>
+</svg>
