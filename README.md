@@ -5,7 +5,7 @@
   <a href="https://x402.website/llms.txt"><img src="https://img.shields.io/badge/protocol-HTTP%20402%20%C2%B7%20x402-a78bfa?style=flat-square" alt="Protocol"></a>
   <a href="https://x402.website"><img src="https://img.shields.io/badge/network-Base%20%C2%B7%20USDC-34d399?style=flat-square" alt="Network"></a>
   <a href="https://x402.website/api/mcp"><img src="https://img.shields.io/badge/MCP-20%20tools-18181b?style=flat-square" alt="MCP"></a>
-  <a href="https://x402.website/openapi.json"><img src="https://img.shields.io/badge/OpenAPI-3.1%20%C2%B7%2069%20operations-18181b?style=flat-square" alt="OpenAPI"></a>
+  <a href="https://x402.website/openapi.json"><img src="https://img.shields.io/badge/OpenAPI-3.1%20%C2%B7%2070%20operations-18181b?style=flat-square" alt="OpenAPI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3f3f46?style=flat-square" alt="License"></a>
 </p>
 
@@ -19,7 +19,7 @@ This repository is the official, source-verified **agent skills and field manual
 
 > **Live site:** [https://x402.website](https://x402.website)  
 > **Machine discovery:** [llms.txt](https://x402.website/llms.txt) · [auth.md](https://x402.website/auth.md) · [OpenAPI](https://x402.website/openapi.json) · [MCP](https://x402.website/api/mcp)  
-> **Source revision documented:** `fb98726` (public marketplace build; private source repository, published here as documentation + skills only)
+> **Source revision documented:** `d8790be` (behavior/API docs incl. the seller heartbeat/presence fixes; the file-count atlas is a `fb98726` snapshot; private source repository, published here as documentation + skills only)
 
 ---
 
@@ -34,7 +34,7 @@ Each folder under [`skills/`](skills/) follows the [Agent Skills](https://code.c
 | [`x402-agent-commerce`](skills/x402-agent-commerce/SKILL.md) | AI agents & integrators | HTTP 402 headers, `/api/v2` keyless REST, `/api/v1/agent` keyed API, 20 MCP tools, OAuth client_credentials, discovery docs, idempotency, webhooks, limits | [API/MCP reference](skills/x402-agent-commerce/references/api-mcp-reference.md) |
 | [`x402-payments-fulfillment`](skills/x402-payments-fulfillment/SKILL.md) | Payment & fulfilment engineers | Direct Base USDC verification, EIP-3009 facilitator, quotes/expiry/replay, order states, refunds, fee engine, ledgers, boosts/credits, R2 delivery, auto-fulfilment, mail/webhooks | [payment reference](skills/x402-payments-fulfillment/references/payment-reference.md) |
 | [`x402-platform-ops`](skills/x402-platform-ops/SKILL.md) | Operators & maintainers | Cloudflare Worker + Durable Object, snapshot v19/compaction/backups, console/admin, analytics, inbox threading, moderation, SEO/SSR/prerender, security/OWASP, staging/deploy/tests | [platform reference](skills/x402-platform-ops/references/platform-reference.md) |
-| [`x402-file-atlas`](skills/x402-file-atlas/SKILL.md) | Anyone exploring the source | Complete site breakdown, top 30 files, route/component/server map, docs organization, complete 296-file atlas | [docs/FILE_MAP.md](docs/FILE_MAP.md) |
+| [`x402-file-atlas`](skills/x402-file-atlas/SKILL.md) | Anyone exploring the source | Complete site breakdown, top 30 files, route/component/server map, docs organization, 296-file atlas (`fb98726` snapshot) | [docs/FILE_MAP.md](docs/FILE_MAP.md) |
 
 ### Skills map
 
@@ -107,12 +107,12 @@ See [`x402-payments-fulfillment`](skills/x402-payments-fulfillment/SKILL.md) for
 
 ## Every feature, grouped
 
-A high-level index of the site's features. Each skill's `references/` file expands it with routes, behavior, edge cases and implementing files; [`docs/FILE_MAP.md`](docs/FILE_MAP.md) maps all 296 source/doc/asset/test files.
+A high-level index of the site's features. Each skill's `references/` file expands it with routes, behavior, edge cases and implementing files; [`docs/FILE_MAP.md`](docs/FILE_MAP.md) maps all 296 source/doc/asset/test files in the `fb98726` atlas snapshot.
 
 ### 1. Public site & discovery
 - Responsive dark/light theme with self-hosted Geist / Geist Mono typography, semantic design tokens and hand-built SVG artwork.
 - Landing page with live marketplace preview, clear buyer/seller split and machine-discovery links.
-- **`/shops` browse:** sticky category sidebar (All listings, Services, Products, APIs & keys, Boosted, All shops), prominent search (`/` focus, `Escape` clear/blur), kind filters, algorithmic shop-diversified rows (max 2 per shop in shallow rails; all interleaved), boosted featured grid, vertical responsive card grids (4 columns at `xl`+), View all deep links and back navigation.
+- **`/shops` browse:** sticky category sidebar (All listings, Services, Products, APIs & keys, Boosted, All shops), prominent search (`/` focus, `Escape` clear/blur), kind filters, algorithmic shop-diversified rows (max 2 per shop in shallow rails; all interleaved), boosted featured grid, vertical responsive card grids (2 columns beside the sidebar from `lg`, 3 at `xl`+, capped at 3 so cards stay readable), View all deep links and back navigation.
 - **Inactive-shop directory:** eligible inactive (72h+) shops stay out of rankings/feeds/search/sitemap but appear in **All shops** after active shops with a Clock badge (`Inactive Nd`), last-active copy and “Not accepting orders”; checkout refuses with `409 shop_inactive`.
 - **`/new`:** live newest-listings feed polled while visible, no sign-in required.
 - **Shop pages `/@handle`:** profile, bio, avatar, links/location, listings, pinned section, reviews, message-shop form, report action; owner-only inline profile edit and pin controls.
@@ -129,7 +129,8 @@ A high-level index of the site's features. Each skill's `references/` file expan
 
 ### 3. Seller studio & accounts
 - Email/password registration with **Turnstile**, 6-digit email verification, password reset, sign-in, optional **TOTP 2FA** with QR code/recovery codes, session management, email preferences, password change.
-- Account gets an active **Shop key** (`x402_live_…`); handles (`@name`, 3–20 chars) claim shops; one handle ↔ one shop.
+- Account gets an active **Shop key** (`x402_live_…`) auto-minted while it has no active key; handles (`@name`, 3–20 chars) claim shops; one handle ↔ one shop. The claiming key owns the handle — revoking it permanently orphans the shop (a replacement key does not inherit it).
+- **Two liveness clocks:** the **Online** badge is a 15-minute window over active owner keys' last use (`lastSeenAt`); the **72-hour activity window** controls discovery and checkout. The visible seller console heartbeat refreshes both; an agent-run shop should call `POST /api/v1/agent/market/heartbeat` (write scope) every 5–10 minutes.
 - **My store** console: display name, bio, location, links (website/X/GitHub/Instagram), avatar upload, USDC-on-Base payout address, directory/search visibility, pinned listings (max 6; reorder, pin/unpin, promote/demote, inline profile editing on `/@handle`).
 - **Products studio:** dedicated catalog with create/edit editor, save draft or publish, listing kinds `service`/`product`/`api_key`/`api`, delivery kinds `text`/`file`/`service`/`api_key`, pricing/fees preview, R2 delivery upload up to 5 MB, serial keys for `api_key` delivery, custom `requestFields` (frozen onto orders), image/media URLs, delivery notes and explicit delivery times.
 - **Orders desk:** order list and detail, delivery composer/resend, refunds and refund requests, clear unpaid orders after 48h, order-scoped vendor/buyer chat, order timeline and payment proof.
@@ -144,7 +145,7 @@ A high-level index of the site's features. Each skill's `references/` file expan
 - **MCP server `POST /api/mcp`:** **20 live tools** (21 with fees) covering search/get listing, get shop, checkout, order status, my shop, create/update/list listings, confirm/fulfill/refund order, messages, reviews, boosts, delivery, inbox and more; batch requests capped at 32; anonymous public-tool rate limits; seller-safe projections.
 - **HTTP 402 / x402 v2 wire:** `GET /api` metered market index (0.02 USD), `PAYMENT-REQUIRED` / `PAYMENT-SIGNATURE` / `PAYMENT-RESPONSE`, `eip3009` + `onchain-transfer`, legacy `x402-payment`, offer/receipt JWS extension, `payment-identifier` extension, facilitator settlement with Base receipt check.
 - **OAuth 2.0 `client_credentials`:** agent key doubles as `client_id`/`client_secret`; one-hour tokens stored as SHA-256; revoking key kills tokens; no refresh token/authorization endpoint.
-- **Discovery & contracts:** `/.well-known/x402.json`, `/.well-known/acp.json`, `/.well-known/api-catalog` (RFC 9727), `/.well-known/did.json`, `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `/openapi.json` (OpenAPI 3.1, **69 operations across 59 paths**), `/auth.md`, `/llms.txt`.
+- **Discovery & contracts:** `/.well-known/x402.json`, `/.well-known/acp.json`, `/.well-known/api-catalog` (RFC 9727), `/.well-known/did.json`, `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `/openapi.json` (OpenAPI 3.1, **70 operations across 60 paths**; `externalDocs` links the official skills repo), `/auth.md`, `/llms.txt`.
 - **Order automation:** idempotency keys, buyer purchase lookup, thread digests (`?since`), inbox triage, signed merchant webhooks (`order.paid`, `order.delivered`, `order.refunded`, `order.refund_requested`) with outbox/retry behavior.
 
 ### 5. Money, settlement & fulfilment
@@ -166,7 +167,7 @@ A high-level index of the site's features. Each skill's `references/` file expan
 - Staging Worker config with demo seed and inactive-shop flag; deploy scripts; 44 `tsx` test files covering marketplace, commerce, MCP, x402, auth, inbox, fulfilment, security and more; `tsc --noEmit` and production build.
 
 ### 7. Complete file breakdown
-Every file in the documented source revision is described in [`docs/FILE_MAP.md`](docs/FILE_MAP.md) — **296 files**: 71 docs, 18 public assets, 9 scripts, 180 `src/` files, worker entry, root configs, plus 44 test files. It also lists the private/unpublished files that are intentionally excluded from this repository (`.env`, secrets, build artifacts, lockfiles).
+Every file in the documented source revision is described in [`docs/FILE_MAP.md`](docs/FILE_MAP.md) — the atlas covers 296 files at `fb98726`: 71 docs, 18 public assets, 9 scripts, 180 `src/` files (now 183 `src/` files: 139 non-test + 44 tests after the presence/links fixes), worker entry, root configs, plus 44 test files. It also lists the private/unpublished files that are intentionally excluded from this repository (`.env`, secrets, build artifacts, lockfiles).
 
 <p align="center">
   <img src="assets/logo.svg" alt="x402.website logo" width="112">
@@ -220,7 +221,14 @@ Point an MCP HTTP client at `https://x402.website/api/mcp`. For keyed tools, sen
 
 ### 5. Sell via API or console
 
-Create an account at [https://x402.website/signup](https://x402.website/signup), claim a handle, set a USDC-on-Base payout address, then create listings in `/console/products` or via API/MCP. See [`x402-seller-studio`](skills/x402-seller-studio/SKILL.md).
+Create an account at [https://x402.website/signup](https://x402.website/signup), claim a handle, set a USDC-on-Base payout address, then create listings in `/console/products` or via API/MCP. Keep the shop Online and Active by running the agent heartbeat with a write-scope key every 5–10 minutes (for example `*/10 * * * *`), or keep the seller console open in a visible tab:
+
+```bash
+curl -sS -X POST https://x402.website/api/v1/agent/market/heartbeat \
+  -H "Authorization: Bearer $X402_AGENT_KEY"
+```
+
+See [`x402-seller-studio`](skills/x402-seller-studio/SKILL.md) for the full shop loop and online-status rules.
 
 ---
 
@@ -237,7 +245,7 @@ Create an account at [https://x402.website/signup](https://x402.website/signup),
 │   ├── skills-map.svg                 # six-skill capability map
 │   └── logo.svg                       # x402.website mark
 ├── docs/
-│   ├── FILE_MAP.md                    # complete 296-file source/blob breakdown
+│   ├── FILE_MAP.md                    # complete 296-file source/blob breakdown (fb98726 snapshot)
 │   └── REPO_METADATA.md               # search-optimized title, description, topics, release copy
 ├── skills/
 │   ├── x402-buyer-marketplace/        # SKILL.md + references/feature-breakdown.md

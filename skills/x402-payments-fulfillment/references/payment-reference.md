@@ -7,7 +7,7 @@ fulfilment, notifications, mail and outbound safety on **x402.website**
 
 - **Scope:** `src/server/`, `src/utils/fees.ts`, `src/types/`, `worker/index.ts`
   and configuration files of the x402.engine repository.
-- **Inspected snapshot:** HEAD `fb9872649b49cfe743bfe5e23266d02f072702d0`
+- **Inspected snapshot:** `d8790be` plus the seller presence/heartbeat fixes (atlas base `fb98726`)
   (2026-12-31), `SNAPSHOT_VERSION = 19`.
 - **Authority:** source code wins over shipped docs; known drift is listed in
   §9.

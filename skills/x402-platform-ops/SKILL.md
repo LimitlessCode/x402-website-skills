@@ -7,7 +7,7 @@ description: Platform engineering and operator manual for https://x402.website a
 
 Operator and platform-engineering manual for **https://x402.website**, the x402 marketplace that sells
 digital goods, services, API keys and metered APIs for USDC on Base. Everything here was verified
-against the source in the x402.website source repository (revision `fb98726`); where the long-form docs disagree with
+against the source in the x402.website source repository (revision `d8790be`, plus the presence/heartbeat fixes); where the long-form docs disagree with
 the code, this skill says so and follows the code.
 
 This skill is the platform/operator half of the repository. If you are buying, selling, or writing an
@@ -218,9 +218,9 @@ header.
 
 ## 6. Console admin and owner controls
 
-The console is deep-linkable: `/console` and `/console/<tab>`. `AdminTab` (`AdminDashboard.tsx`) has 13
+The console is deep-linkable: `/console` and `/console/<tab>`. `AdminTab` (`AdminDashboard.tsx`) has 14
 tabs — `shop`, `products`, `orders`, `messages`, `fees`, `agents`, `reports`, `overview`, `ledger`,
-`inbox`, `accounts`, `refunds`, `settings` — grouped Selling / Money / Agents / The platform. Owner-only
+`inbox`, `accounts`, `refunds`, `platform-orders`, `settings` — grouped Selling / Money / Agents / The platform. Owner-only
 sections are hidden by `currentUser.admin`; the fees tab is hidden while fees are disabled. **Hiding a
 tab is not authorisation**: every owner route is gated by `requirePlatformAdmin` — a valid session bearer
 whose email matches `PLATFORM_ADMIN_EMAIL` if set, else the owner address hardcoded in
@@ -482,15 +482,9 @@ tests), `backfillActivity(iso)` for migration. `activityFor(handle, now)` return
 'active'|'inactive', lastActiveAt, inactiveSince, inactiveDays, lastActiveAgeSeconds, acceptingOrders,
 stale}`.
 
-- **Counts as activity**: `POST /v2/market/my-shop/heartbeat` (30/min per key), agent heartbeat
-  `POST /v1/agent/market/heartbeat`, store setters (`setPayoutAddress`, `setProfile`, `setAvatarKey`,
-  `setListed`, `setSearchVisible`, `setPinnedListings`), listing create/update/setDeliveryFile/delete, the
-  five agent order routes (`resend`, `fulfill`, `refund`, `decline-refund-request`, `requote` — not
-  `orders/:id/clear`), and the hourly shop-fulfilment cron heartbeat.
-- **Does not count**: buyer views, checkout, confirm, settlement, reviews, reports, refund requests,
-  passive polls, cron health checks, admin reads, crawlers, login/register, seller shop-message replies,
-  boost/credit confirmations. Those last three are a real divergence from the design memo — a shop can
-  go inactive while its seller is answering buyer messages.
+- **Counts as activity**: `POST /v2/market/my-shop/heartbeat` (30/min per key; also refreshes the owning key's 15-min Online presence while visible), agent heartbeat `POST /v1/agent/market/heartbeat`, store setters (`setPayoutAddress`, `setProfile`, `setAvatarKey`, `setListed`, `setSearchVisible`, `setPinnedListings`), listing create/update/setDeliveryFile/delete, seller order routes (`resend`, `fulfill`, `refund`, `decline-refund-request`, `requote`, `clear`), seller replies on shop inbox and order threads (REST and MCP), and the hourly shop-fulfilment cron heartbeat.
+- **Does not count**: buyer views, checkout, confirm, settlement, reviews, reports, refund requests, buyer messages, passive polls, cron health checks, admin reads, crawlers, login/register, boost/credit confirmations.
+- **Online presence (separate 15-min clock)**: `PRESENCE_WINDOW_MS = 15 * 60_000`; derived from active keys of the shop-owning account and their `lastUsedAt`. Any authenticated agent-key REST/MCP call or OAuth token exchange refreshes it, as does the visible console heartbeat (the session heartbeat updates `key.lastUsedAt`). A read-only key call refreshes Online but does not extend the 72-hour window; an agent heartbeat with `write` scope refreshes both (agents should call it every 5–10 min; no MCP heartbeat tool).
 - **After 72 h**: the shop leaves `/shops` discovery rails, `/browse` carries eligible inactive shops in
   `inactiveShops`, sitemap/llms/catalog exclude it, and new checkout, agent purchase and MCP checkout
   refuse with 409 `shop_inactive`. Direct `/@handle`, `/@handle/:listingId` and explicit-handle catalog
@@ -781,8 +775,7 @@ Source-verified drift between docs and code:
     refunds/orders/note/nudge/funnel/insights routes, `/api/v2/admin/inbox/:id/sent-copy` and
     `/api/v2/admin/keys/:id/revoke`.
 12. `GET /api/v2/market/fees` and `/api/v2/admin/fees` return 404 while fees are disabled.
-13. Activity instrumentation is narrower than the design memo: seller message replies, login/register and
-    boost/credit confirmations do not touch `lastActiveAt`; `touchActivityForOwner` is test-only.
+13. Activity instrumentation covers seller message replies, seller order replies, resend and both heartbeats; login/register and boost/credit confirmations still do not touch `lastActiveAt`; `touchActivityForOwner` is test-only.
 14. Residual security/ops risk (OWASP audit, `docs/reviews/01`, `docs/reviews/07`, O16): TOTP secrets,
     agent-key tokens and pending codes are plaintext in the snapshot and therefore in R2 backups;
     rate limiters are in-memory in the one DO with no edge/WAF rules; `routeGuard` lookups are unmetered

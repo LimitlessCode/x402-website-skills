@@ -1,7 +1,7 @@
 # x402.website Platform Reference
 
 Detailed companion to [`../SKILL.md`](../SKILL.md). Everything below was verified against the source in
-the x402.website source repository (revision `fb98726`). Where `README.md`, `ARCHITECTURE.md`,
+the x402.website source repository (revision `d8790be`, plus the presence/heartbeat fixes). Where `README.md`, `ARCHITECTURE.md`,
 `DESIGN.md` or `docs/` disagree with the code, the disagreement is recorded in
 [§12 Drift and documented gaps](#12-drift-and-documented-gaps) and the code is treated as truth.
 
@@ -176,8 +176,8 @@ persisted: rate-limit buckets and test seams. `describeSnapshot()` emits the one
 | Announce | `POST /v2/admin/notify` | Deduped opt-out-filtered sequential send |
 | Telegram | `POST /telegram/webhook` | Owner-only; not in OpenAPI/catalog |
 
-Console tabs (13, `src/utils/paths.ts`): `shop`, `products`, `orders`, `messages`, `fees`, `agents`,
-`reports`, `overview`, `ledger`, `inbox`, `accounts`, `refunds`, `settings`.
+Console tabs (14, `src/utils/paths.ts`): `shop`, `products`, `orders`, `messages`, `fees`, `agents`,
+`reports`, `overview`, `ledger`, `inbox`, `accounts`, `refunds`, `platform-orders`, `settings`.
 
 ### 2.7 Admin Inbox detail
 
@@ -255,8 +255,9 @@ Console tabs (13, `src/utils/paths.ts`): `shop`, `products`, `orders`, `messages
 | Constant | `INACTIVITY_WINDOW_MS = 3 * 24 * 60 * 60 * 1000` (`marketplaceStore.ts`) |
 | Field / helpers | `lastActiveAt` on `HandleRecord`; `touchActivity`, `touchActivityForOwner` (tests only), `backfillActivity`, `activityFor`, `isShopActive`, `isSuspended`, `isListingTakenDown` |
 | `activityFor` shape | `{status: 'active'\|'inactive', lastActiveAt, inactiveSince, inactiveDays, lastActiveAgeSeconds, acceptingOrders, stale}` |
-| Counts as activity | session heartbeat `POST /v2/market/my-shop/heartbeat` (30/min key), agent heartbeat `POST /v1/agent/market/heartbeat`, `setPayoutAddress`, `setProfile`, `setAvatarKey`, `setListed`, `setSearchVisible`, `setPinnedListings`, listing `create`/`update`/`setDeliveryFile`/`delete`, agent order `resend`/`fulfill`/`refund`/`decline-refund-request`/`requote`, hourly shop-fulfilment heartbeat |
-| Does not count | buyer views, checkout, confirm, settlement, reviews, reports, refund requests, passive polls, cron health checks, admin reads, crawlers, login/register, seller shop-message replies, boost/credit confirmations |
+| Counts as activity | session heartbeat `POST /v2/market/my-shop/heartbeat` (30/min key; also refreshes owning-key presence while visible), agent heartbeat `POST /v1/agent/market/heartbeat`, `setPayoutAddress`, `setProfile`, `setAvatarKey`, `setListed`, `setSearchVisible`, `setPinnedListings`, listing `create`/`update`/`setDeliveryFile`/`delete`, seller order `resend`/`fulfill`/`refund`/`decline-refund-request`/`requote`/`clear`, seller shop/order message replies (REST and MCP), hourly shop-fulfilment heartbeat |
+| Does not count | buyer views, checkout, confirm, settlement, reviews, reports, refund requests, buyer messages, passive polls, cron health checks, admin reads, crawlers, login/register, boost/credit confirmations |
+| Online presence | 15-min window (`PRESENCE_WINDOW_MS`) over owning account's active keys' `lastUsedAt`; any authenticated key REST/MCP call or OAuth exchange refreshes it; visible console heartbeat updates owning key `lastUsedAt`; read-only call refreshes Online only, agent heartbeat `write` refreshes Online + 72 h; no MCP heartbeat tool |
 | Visibility | `isDirectoryShop` = listed + search-visible + not suspended + payout set + ≥1 buyable listing (**no activity check**); `isDiscoverableShop = isDirectoryShop && isShopActive` |
 | After 72 h | leaves `/shops` discovery rails; appears in `/browse` `inactiveShops`; excluded from sitemap/llms/catalog; new checkout, agent purchase and MCP checkout refuse 409 `shop_inactive`; direct `/@handle`, `/@handle/:listingId` and explicit-handle catalog filters answer 200 with `status:'inactive'`, `stale`, `acceptingOrders:false`, `noindex`; existing orders/refunds/downloads/threads keep working |
 | Escrow | Rejected in Part B of `docs/ideas/09-escrow-and-inactive-shops.md`; only a later opt-in capped immutable Base USDC contract considered |
@@ -626,7 +627,7 @@ After touching worker, snapshot, shim, headers, SEO or admin routes, also run
 | File | Role |
 | --- | --- |
 | `src/App.tsx` | Shell: route switch, auth bootstrap, `setPageMeta`/`setJsonLd` sync per route, report modal host, console mount/tab sync to `/console/<tab>`, signed-out console → sign-in, 404 |
-| `admin/AdminDashboard.tsx` | Console shell: 13 tabs, rail groups (Selling / Money / Agents / The platform), deep-link tab state, seller heartbeat (one request / 10 min while visible), owner `View as` merchant toggle, fee-tab hiding, scroll affordance |
+| `admin/AdminDashboard.tsx` | Console shell: 14 tabs (incl. owner `platform-orders`), rail groups (Selling / Money / Agents / The platform), deep-link tab state, seller heartbeat (one request / 10 min while visible; refreshes 72h activity and owning-key Online presence), owner `View as` merchant toggle, fee-tab hiding, scroll affordance |
 | `admin/OverviewPanel.tsx`, `OverviewCharts.tsx`, `OverviewModals.tsx` | Owner Overview: funnel + insights fetch, window control, 9 sections, 3 chart primitives, 4 drill modals |
 | `admin/platform/*` | `PlatformPage`, `PlatformControls`, `PlatformStates`, `index` — shared desk primitives |
 | `admin/InboxPanel.tsx` | Threaded inbox, reply, sent-copy view, read/unread, delete |
@@ -773,7 +774,7 @@ excluded, moderation metadata stripped); `ReportsTab.tsx` (unsafe URL schemes as
 | 10 | `DESIGN.md` §6.2 says there is no `/console` route | `/console` and `/console/<tab>` exist and deep-link (unknown tab 404) |
 | 11 | `ARCHITECTURE.md` route tables lag the router | Missing `/api/v2/agent/traffic`, `/api/v2/market/my-shop/heartbeat`, `/api/v1/agent/market/heartbeat`, `/api/v2/market/order/:token/file`, admin suspend/restore/takedown, admin refunds/orders/order detail/note/nudge/funnel/insights, `/api/v2/admin/inbox/:id/sent-copy`, `/api/v2/admin/keys/:id/revoke`; credits routes described with stale `product:'credit'` semantics |
 | 12 | Fees routes documented as reachable | `GET /api/v2/market/fees` and `/api/v2/admin/fees` return 404 while fees are disabled |
-| 13 | `market-api`/design memo assume activity on every seller action | Seller message replies, login/register and boost/credit confirmations do not touch `lastActiveAt`; `touchActivityForOwner` is test-only |
+| 13 | `market-api`/design memo assume activity on every seller action | Seller message replies, seller order replies, resend and both heartbeats now touch `lastActiveAt`; login/register and boost/credit confirmations still do not; `touchActivityForOwner` is test-only |
 | 14 | Owner/admin route tables omit the audit refusal path | Refused moderation/admin attempts are audited rows too |
 
 ### 12.2 Residual risk register

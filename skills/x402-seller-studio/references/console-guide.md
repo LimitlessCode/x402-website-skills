@@ -6,7 +6,7 @@ routes/endpoints, implementing files), account security/TOTP/sessions, owner-onl
 constants and invariants, and the seller/console file list.
 
 Sources: the internal swarm research notes, verified against the
-`x402-engine` working tree at commit `fb98726` (read-only). Where a design doc and the code
+`x402-engine` working tree at commit `d8790be` (read-only; plus the seller heartbeat/presence fixes). Where a design doc and the code
 disagree, the code is reported.
 
 No secrets, tokens, personal emails, private payout addresses or environment-file contents appear
@@ -24,7 +24,7 @@ sign-in card.
 
 | Group | Tab id | Label | URL | Visibility | Owns | Component |
 |---|---|---|---|---|---|---|
-| Selling | `shop` | My store | `/console/shop` | every signed-in user | handle claim/edit, profile, avatar, payout, directory/search toggles, activity + heartbeat, pinned listings, listing catalog (create/edit/templates), boosts, legacy orders list | `MyShopPanel.tsx` |
+| Selling | `shop` | My store | `/console/shop` | every signed-in user | handle claim/edit, profile, avatar, payout, directory/search toggles, online/seen presence chip next to `@handle`, activity + heartbeat, pinned listings, listing catalog (create/edit/templates), boosts, legacy orders list | `MyShopPanel.tsx` |
 | Selling | `products` | Products | `/console/products` | every signed-in user | dedicated product catalog + editor (cards, filters, draft/publish/unpublish, hosted file, serials) | `ProductsPanel.tsx` |
 | Selling | `orders` | Orders | `/console/orders` | every signed-in user | orders desk: detail, deliver, resend, requote, clear unpaid, refund, decline refund request, order chat | `OrdersPanel.tsx` |
 | Selling | `messages` | Messages | `/console/messages` | every signed-in user | shop inbox: buyer-initiated threads, read/reply/block, links to listing and order | `MessagesPanel.tsx` |
@@ -37,6 +37,7 @@ sign-in card.
 | The platform | `refunds` | Refunds | `/console/refunds` | owner (`adminOnly`) | read-only refund-request queue, operator note, seller nudge | `RefundsPanel.tsx` |
 | The platform | `inbox` | Inbox | `/console/inbox` | owner (`adminOnly`) | support mailbox, threads, reply, delete | `InboxPanel.tsx` |
 | The platform | `reports` | Reports | `/console/reports` | owner (`adminOnly`) | public reports, resolution, listing takedown, shop suspend | `ReportsTab.tsx` |
+| The platform | `platform-orders` | All orders | `/console/platform-orders` | owner (`adminOnly`) | platform-wide orders desk with search/detail | `PlatformOrdersPanel.tsx` |
 
 **Shell behaviours**
 
@@ -48,17 +49,13 @@ sign-in card.
 - Header identity strip: store mark, identity title (`storeName` or Platform / My store),
   Owner | Merchant chip, account line, and for owners the **View as** segmented control with the
   note that reloading returns to owner view (`merchantView` is local state only).
-- Console heartbeat: while the shell is mounted it POSTs `/api/v2/market/my-shop/heartbeat`
-  immediately (when visible), at most once a minute, every 10 minutes, and on tab visibility —
-  keeping the 72-hour activity window open.
+- Console heartbeat: while the shell is mounted and the tab is **visible**, it POSTs `/api/v2/market/my-shop/heartbeat` immediately, at most once a minute, every 10 minutes, and on becoming visible. A hidden tab pauses it. The server touches the 72-hour activity window and refreshes the shop-owning key's `lastUsedAt`, so an open visible console keeps the shop Online (15-min window) and Active (72-h window).
 - Rail: vertical `lg:w-60` sticky groups on desktop; below `lg` a horizontal scroll strip with
   "Swipe for more", arrow buttons, and active-item reveal (reduced-motion respected).
 - Navbar (`src/components/Navbar.tsx`): public rail (Browse, New, Guides, Docs), My store entry,
   notification bell (`GET /api/auth/notifications`, polled every minute while visible, counts only),
   account menu with seller links plus owner Platform links.
-- Seller panels receive the account's agent keys from `App.tsx` (`GET /api/agent-keys`); each picks
-  a key with the scopes it needs (`create` for shop/products, `read`+`write` for orders/messages)
-  and otherwise shows `AgentKeyNotice.tsx` (loading / retry / "No active API key" + "Open API keys").
+- Seller panels receive the account's agent keys from `App.tsx` (`GET /api/agent-keys`); each picks a key with the scopes it needs (My store now prefers an active key with both `create`+`write`, then any `write` key, then the first active key; `read`+`write` for orders/messages) and otherwise shows `AgentKeyNotice.tsx` (loading / retry / "No active API key" + "Open API keys").
 
 ---
 
@@ -97,7 +94,7 @@ Columns: **Feature**, **Behavior**, **Routes / endpoints**, **Implementing files
 | Payout address | `0x` + 40 hex or blank (blank disables checkout and hides the shop from the directory). Missing address shows a top-of-page alert and a checklist step; checkout refuses `409 no_payout_address`. | `PATCH /api/v1/agent/market/handle {payoutAddress}` | `MyShopPanel.tsx`, `src/server/marketplaceStore.ts` |
 | Directory visibility | `listed` (default true): unlisted shops leave the directory endpoints, front-page feed, browse and sitemap, but `/@handle`, listings and checkout still work. | `PATCH /api/v1/agent/market/handle {listed}` | `MyShopPanel.tsx`, `src/server/marketplaceStore.ts` |
 | Search visibility | Shop-level `searchVisible` (default true): false hides the shop from discovery feeds, sitemap and search indexing while direct routes and checkout work. Listing-level `searchVisible` is in Products and the listings PATCH. | `PATCH …/handle {searchVisible}`, `PATCH /api/v1/agent/market/listings/:id {searchVisible}` | `MyShopPanel.tsx`, `ProductsPanel.tsx`, `src/server/marketplaceStore.ts` |
-| Activity (72 h) and reactivate | Handle responses carry `activity: {status, lastActiveAt, inactiveSince, lastActiveAgeSeconds, acceptingOrders, stale}`. Inactive shops show "Inactive — hidden" and a "Reactivate shop" button. Seller writes and heartbeats touch activity; buyer traffic never does. | `POST /api/v1/agent/market/heartbeat` (write), `POST /api/v2/market/my-shop/heartbeat` (session, 30/min) | `MyShopPanel.tsx`, `AdminDashboard.tsx`, `src/server/marketplaceStore.ts` |
+| Activity (72 h), presence and reactivate | Handle responses carry `activity: {status, lastActiveAt, inactiveSince, lastActiveAgeSeconds, acceptingOrders, stale}` plus `online`/`lastSeenAt` (15-min presence window). Inactive shops show "Inactive — hidden" and a "Reactivate shop" button. Seller writes and heartbeats touch activity; seller replies, order replies and resend count; buyer traffic never does. Console heartbeat touches activity and refreshes owning-key presence while visible. | `POST /api/v1/agent/market/heartbeat` (write), `POST /api/v2/market/my-shop/heartbeat` (session, 30/min) | `MyShopPanel.tsx`, `AdminDashboard.tsx`, `src/server/marketplaceStore.ts`, `src/server/apiRouter.ts` |
 | Pinned listings | Ordered `pinnedListingIds`, max 6. Pin/unpin from listing rows, move up/down to reorder, immediate save; drafts/sold-out chips; deleted ids pruned. Server validates shape, limit, duplicates and ownership (400 otherwise). | `PATCH /api/v1/agent/market/handle {pinnedListingIds}`, `PATCH /api/v2/market/my-shop {pinnedListingIds}`; public order via `GET /api/v2/market/shop/:handle` | `MyShopPanel.tsx`, `src/types/marketplace.ts` (`MAX_PINNED_LISTINGS`), `src/server/marketplaceStore.ts` |
 | Session shop view | Signed-in view of the claimed handle, `acceptsPayments`, money summary and boost summary; also accepts a requested handle query for multi-shop keys. | `GET /api/v2/market/my-shop`, `PATCH /api/v2/market/my-shop` (60/min) | `src/server/apiRouter.ts`, `src/utils/marketApi.ts` |
 
@@ -158,8 +155,8 @@ Columns: **Feature**, **Behavior**, **Routes / endpoints**, **Implementing files
 | Feature | Behavior | Routes / endpoints | Implementing files |
 |---|---|---|---|
 | Key provisioning | Bot name (required) + scope checkboxes (default `read, write, copy, create`); new full token shown once with Copy/Dismiss. Live keys per account capped at 3, the auto Shop key included; unknown scopes filtered; `rateLimitPerMin = min(requested \|\| 120, plan.requestsPerMin)`. | `GET/POST /api/agent-keys`, `DELETE /api/agent-keys/:id` | `AgentApiTab.tsx`, `src/server/apiRouter.ts` |
-| Key table | Agent name, presence (Online ≤15 min / Idle / Offline + last-used text), masked key with copy button (copies the full token for the signed-in owner), scope chips, lifetime requests, Revoke with a two-click confirm and stronger warning for the shop-owning or last active key. | same | `AgentApiTab.tsx` |
-| Scope reference | `read`, `write`, `create`, `delete`, `copy` one-liners; scopes are fixed at creation; revoking the auto-created Shop key can break shop operations until a replacement exists. | — | `AgentApiTab.tsx`, `src/server/authMd.ts` |
+| Key table | Agent name, presence (Online ≤15 min / Idle for stale or never-used / Offline only when an inactive key row remains + last-used text), masked key with copy button (copies the full token for the signed-in owner), scope chips, lifetime requests, Revoke icon button with a single browser confirm and a stronger warning for the shop-owning or last-active key. | same | `AgentApiTab.tsx` |
+| Scope reference | `read`, `write`, `create`, `delete`, `copy` one-liners; scopes are fixed at creation; revoking the key that claimed the handle permanently orphans the shop (the handle is bound to its `ownerKeyId`; a replacement key does not inherit it). | — | `AgentApiTab.tsx`, `src/server/authMd.ts` |
 | Agent traffic chart | Hand-drawn SVG line chart of requests + dashed errors; day (24 hourly), week (7 daily), month (30 daily) UTC buckets; totals, error rate, peak/bucket; per-key request chips. | `GET /api/v2/agent/traffic?window=day\|week\|month` | `AgentTrafficChart.tsx`, `src/server/agentTraffic.ts` |
 | REST playground | Endpoint select (`GET /api/v1/agent/market/listings`, `…/handle`, `…/orders`, `…/quota`, `POST …/listings`), key select, JSON body; sends `X-Agent-Key`; shows HTTP status chip, JSON response, and generated cURL + Python snippets. | any `/api/v1/agent/market/*` route | `AgentApiTab.tsx` |
 
@@ -295,7 +292,7 @@ preview only — the server still answers as owner if an endpoint were called.
 | Plan caps | free 10 products / 10 listings / 1 handle / 60 req/min; pro 250 / 250 / 3 / 600 | `src/server/plans.ts` |
 | Live API keys per account | 3 (auto Shop key counts) | `src/server/apiRouter.ts` |
 | Key scopes | `read`, `write`, `copy`, `create`, `delete` (fixed at creation) | `src/server/apiRouter.ts` |
-| Auto Shop key | `x402_live_…`, all 5 scopes, 120 req/min, one per account | `src/server/apiRouter.ts` |
+| Auto Shop key | `x402_live_…`, all 5 scopes, 120 req/min; auto-minted while the account has no active key (and counts toward the 3-key cap) | `src/server/apiRouter.ts` |
 | Listing kinds | `service`, `product`, `api_key`, `api` | `src/types/marketplace.ts` |
 | Delivery kinds | `text`, `file`, `service`, `api_key` (default `service`) | `src/types/marketCommerce.ts` |
 | Listing field limits | title ≤80; summary ≤280; description ≤8000; imageUrl https ≤500; deliveryNote ≤500; tags ≤8×24; serials ≤200×200; price > 0; compareAt ≥ price; stock ≥ −1 | `src/server/marketplaceStore.ts` |
@@ -304,7 +301,8 @@ preview only — the server still answers as owner if an endpoint were called.
 | Hosted delivery file | ≤5 MB base64 JSON; 30-day / 10-download entitlement; signed URL TTL 5 min; refund revokes | `src/server/deliveryFiles.ts` |
 | Avatar | PNG/JPEG/WebP/GIF ≤512 KB; served at `/api/v2/market/avatar/<handle>` | `src/server/deliveryFiles.ts`, `src/server/apiRouter.ts` |
 | Payout address | `^0x[a-fA-F0-9]{40}$` or blank | `src/server/marketplaceStore.ts` |
-| Activity window | 72 h (`INACTIVITY_WINDOW_MS = 3 × 24 × 60 × 60 × 1000`); console heartbeat every 10 min (min 60 s apart); session heartbeat 30/min; agent heartbeat write scope | `src/server/marketplaceStore.ts`, `AdminDashboard.tsx` |
+| Activity window | 72 h (`INACTIVITY_WINDOW_MS = 3 × 24 × 60 × 60 × 1000`); console heartbeat every 10 min while visible (min 60 s apart); session heartbeat 30/min; agent heartbeat write scope | `src/server/marketplaceStore.ts`, `AdminDashboard.tsx` |
+| Online presence window | 15 min (`PRESENCE_WINDOW_MS = 15 * 60_000`) over owning account's active keys' `lastUsedAt`; refreshed by any authenticated key/MCP call or OAuth exchange, and by the visible console heartbeat; `lastSeenAt` keeps the last use | `src/server/apiRouter.ts` |
 | Order statuses | `awaiting_payment`, `paid`, `delivered`, `cancelled`, `refunded` (`cancelled` unreachable in current code) | `src/types/marketCommerce.ts` |
 | Order quantity | integer 1–10 | `src/server/marketCommerce.ts` |
 | Quote window / renewals | 30 min (`CHALLENGE_TTL_MS`); max 2 renewals (`MAX_QUOTE_RENEWALS`) | `src/server/marketCommerce.ts` |
@@ -327,7 +325,7 @@ preview only — the server still answers as owner if an endpoint were called.
 | TOTP | SHA1, 6 digits, 30 s, ±1 step; 32-char base32 secret; 10 recovery codes; 5 failures/15 min → 15-min lock | `src/server/totp.ts`, `src/server/auth.ts` |
 | 2FA ticket | 5 min, 5 attempts | `src/server/auth.ts` |
 | Session | 12 h TTL; 32 random bytes hex; only SHA-256 stored | `src/server/auth.ts` |
-| Console tabs | 13: `shop, products, orders, messages, fees, agents, reports, overview, ledger, inbox, accounts, refunds, settings` | `src/utils/paths.ts` |
+| Console tabs | 14: `shop, products, orders, messages, fees, agents, reports, overview, ledger, inbox, accounts, refunds, platform-orders, settings` | `src/utils/paths.ts` |
 | Client storage | `localStorage['x402.session']`, `localStorage['x402.theme']` (dark default) | `src/utils/session.ts`, `src/utils/theme.ts` |
 | Audit window | 100 entries | `src/server/adminAudit.ts` |
 | Support inbox | 120 messages; body ≤8000 chars; subject ≤200; attachments dropped | `src/server/inbox.ts` |
@@ -340,7 +338,7 @@ preview only — the server still answers as owner if an endpoint were called.
 
 | File | Role |
 |---|---|
-| `AdminDashboard.tsx` | Console shell: 13-tab model, nav groups, owner/merchant gating, lock panel, identity strip, View-as switch, heartbeat effect, fees-tab redirect, mobile rail |
+| `AdminDashboard.tsx` | Console shell: 14-tab model (incl. owner `platform-orders`), nav groups, owner/merchant gating, lock panel, identity strip, View-as switch, heartbeat effect, fees-tab redirect, mobile rail |
 | `MyShopPanel.tsx` | Largest seller surface: handle claim, profile/avatar, payout, `listed`/`searchVisible`, activity + Reactivate, pinned products, listing catalog/create/edit (templates, request fields, serials, hosted file), embedded boosts, legacy orders list |
 | `ProductsPanel.tsx` | Product catalog grid + editor (kind filter, draft/publish/unpublish, hosted file, serials, search visibility, per-product stats) |
 | `OrdersPanel.tsx` | Orders desk: list, detail, buyer-provided block, deliver, resend, requote, clear unpaid (48 h), refund, decline refund request, order chat, polling, `?order=` deep link |

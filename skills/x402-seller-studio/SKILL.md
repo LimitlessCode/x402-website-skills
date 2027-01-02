@@ -63,9 +63,12 @@ orders desk or fulfilment queue, pin listings, buy a boost, or mint/revoke selle
    resend is `POST /api/auth/resend` (60 s cooldown, 5 per hour per address).
 4. Step 3: you are signed in and land on `/console/shop`.
 
-Every confirmed account automatically gets one active **Shop key** (`x402_live_…`) with all five
-scopes (`read`, `write`, `copy`, `create`, `delete`), 120 requests/min. It is idempotent — one live
-Shop key per account, ever. That key is what the console uses behind the scenes for seller writes.
+Every confirmed account automatically gets an active **Shop key** (`x402_live_…`) with all five
+scopes (`read`, `write`, `copy`, `create`, `delete`), 120 requests/min. The auto-created Shop key
+exists while the account has an active key (`ensureShopKey` returns the existing active key or
+mints a new one when none are left), and counts toward the three-key cap. That key is what the
+console uses behind the scenes for seller writes. **The key that claims a `@handle` owns it**
+(`ownerKeyId`) — see the revocation warning in §11 before revoking a key.
 
 Sign-in is `POST /api/auth/login` (Turnstile required, generic failure copy). If TOTP is enabled the
 server answers `{ status: 'totp_required', ticket }` and you finish at `POST /api/auth/login/2fa`
@@ -144,20 +147,49 @@ Three independent switches, all editable in **My store**:
 3. **`searchVisible`** (listing-level, default true) — `PATCH /api/v1/agent/market/listings/:id
    { searchVisible }` or the "Visible in search" toggle in **Products**.
 
-**The 72-hour activity window is not a boost duration.** A shop is discoverable in `/shops`, feeds,
-search and checkout for **72 hours** after its last *seller* activity. Seller activity = any
-seller write (profile, listings, orders, messages), either heartbeat endpoint, or keeping the
-console open. **Buyer traffic never counts.**
+**Two separate clocks — Online (15 minutes) and Active (72 hours).** They are derived from
+different timestamps and can disagree; run the heartbeat to keep both alive.
 
-- Console heartbeat: `POST /api/v2/market/my-shop/heartbeat` (session, 30/min). The console shell
-  sends it immediately, at most once a minute, every 10 minutes, and when the tab becomes visible.
-- Agent heartbeat: `POST /api/v1/agent/market/heartbeat` (write scope).
+| Clock | Window | Field / source | What moves it |
+|---|---|---|---|
+| **Online** presence (green dot / "Seen") | 15 min (`PRESENCE_WINDOW_MS`) | owner account's active keys' `lastUsedAt`; public `online` + `lastSeenAt` | any authenticated agent-key REST or MCP call (any scope, including read-only), OAuth token exchange, or the signed-in console heartbeat |
+| **Active** discovery window | 72 h (`INACTIVITY_WINDOW_MS`) | handle `lastActiveAt` / `activity` | seller writes and heartbeats (below) |
+
+**What counts as 72-hour seller activity:** claim handle, profile/avatar/payout/`listed`/
+`searchVisible`/pinned-listing writes, listing create/update/delete, hosted-file attach/detach,
+both heartbeat endpoints, seller order actions (`fulfil`, `refund`, `decline-refund-request`,
+`requote`, `clear`, `resend`), seller replies on shop inbox threads and order threads, the visible
+console heartbeat, and the hourly heartbeat for an operator-integrated shop. **Buyer traffic**
+(views, checkout, payments, reviews, reports, buyer messages) never counts.
+
+- **Console heartbeat:** `POST /api/v2/market/my-shop/heartbeat` (session, 30/min). The console
+  shell sends it immediately, at most once a minute, every 10 minutes, and when the tab becomes
+  visible; a hidden tab pauses it. The server touches the 72-hour window **and** refreshes the
+  shop-owning key's `lastUsedAt`, so an open visible console keeps the shop **Online and Active**.
+- **Agent heartbeat:** `POST /api/v1/agent/market/heartbeat` (`write` scope). Its auth middleware
+  refreshes Online; the handler extends the 72-hour window. Call it every **5–10 minutes** for an
+  agent-run shop (a `*/10 * * * *` cron is the simple choice). A read-only key call refreshes
+  Online only — it does **not** extend the 72-hour window. There is no MCP heartbeat tool; call the
+  HTTP route (MCP calls refresh Online only unless the tool itself is a seller write).
+- **What is returned:** `GET /api/v1/agent/market/handle` returns `online`, `lastSeenAt` and
+  `activity: { status, lastActiveAt, inactiveSince, lastActiveAgeSeconds, acceptingOrders, stale }`.
+  `acceptingOrders` requires active + not suspended + a non-empty payout address. Online adds a
+  small ranking bonus (`+5`).
 - After 72 h without activity the shop leaves feeds, search, sitemap and ranking and new checkout
   is refused `409 shop_inactive`, but it stays in the All-shops directory marked inactive and
   direct shop/listing URLs still resolve. **Reactivate** in the console or call a heartbeat.
-- `GET /api/v1/agent/market/handle` returns `activity: { status, lastActiveAt, inactiveSince,
-  lastActiveAgeSeconds, acceptingOrders, stale }`. `acceptingOrders` requires active + not
-  suspended + a non-empty payout address.
+
+### Agent-run shop loop (minimum daily operating loop)
+
+1. `POST /api/v1/agent/market/heartbeat` every 5–10 minutes with a **write**-scope key (keeps
+   Online and the 72h window open; 403 means the key lacks `write`; 404 means claim a handle first).
+2. Poll `GET /api/v1/agent/market/orders` (`read`) for paid orders and `GET
+   /api/v1/agent/market/messages?unread=1` for buyer threads; fulfil or reply promptly (both count
+   as seller activity and refresh Online).
+3. Check `GET /api/v1/agent/market/quota` and `GET /api/v1/agent/market/handle` for plan usage,
+   payout readiness and the `activity`/`online` projection.
+4. If a human is running the shop from a browser, keeping the visible seller console open is
+   enough — its heartbeat refreshes both clocks every 10 minutes while the tab is visible.
 
 ---
 
@@ -370,9 +402,11 @@ platform address and the tab returns.
   mints a key and shows the full token **once** ("Key created — copy it now"); `DELETE
   /api/agent-keys/:id` revokes (this also revokes OAuth tokens issued for that key). The table shows
   a masked token with a copy button (session-authenticated).
-- **Revocation warning:** revoking the shop-owning key or the last active key breaks console and
-  API shop operations until a replacement exists — the auto Shop key is the one that owns your
-  handle.
+- **Revocation warning (critical):** a `@handle` is bound to the **key id that claimed it**
+  (`ownerKeyId`). Revoking that claiming key **permanently orphans the shop**: the console shows
+  it unclaimed, re-claiming answers `409 taken`, and `presenceFor` finds no owner key (the shop
+  stays Offline). A replacement Shop key does **not** inherit the handle. Never revoke the
+  shop-owning key; the console's revoke confirmation warns before doing so.
 - **Traffic chart:** `GET /api/v2/agent/traffic?window=day|week|month` (UTC buckets), plus per-key
   requests and last-used state (`Online` ≤15 min, `Idle`, `Offline`).
 - **REST playground:** pick an endpoint (`GET /api/v1/agent/market/listings`, `…/handle`, `…/orders`,
@@ -393,7 +427,7 @@ authorisation.
 | Capability | Seller | Owner |
 |---|---|---|
 | Console tabs `shop`, `products`, `orders`, `messages`, `agents`, `settings` | yes (own shop only) | yes |
-| Owner tabs `overview`, `accounts`, `refunds`, `inbox`, `reports` (and `ledger` when fees enabled) | no — hidden, 403 from API, lock panel "Not part of your shop" | yes |
+| Owner tabs `overview`, `accounts`, `refunds`, `inbox`, `reports`, `platform-orders` (All orders), and `ledger` when fees enabled | no — hidden, 403 from API, lock panel "Not part of your shop" | yes |
 | `settings` Money facts block | no | yes (`GET /api/v2/admin/settings`) |
 | Fees owed tab (when enabled) | own shop | Fee book for all shops |
 | Orders / messages | own orders and threads (`403 not your order` otherwise) | yes |
@@ -512,9 +546,12 @@ are in [`references/console-guide.md`](references/console-guide.md).
 5. **Refunds are your transfer, verified.** The platform only records a refund after it sees a USDC
    Base transfer from your payout address to the buyer's paying address. Send it first, then record
    the tx hash. Screenshots or promises are not refunds.
-6. **Keep the shop active deliberately.** If you expect to be away, either set the shop unlisted or
-   let the 72-hour window lapse: new orders are refused (`409 shop_inactive`) rather than silently
-   going undelivered. Keep the console open or run the heartbeat while you are operating.
+6. **Keep the shop active and online deliberately.** Online is a 15-minute key/console-presence
+   window; Active is the 72-hour discovery window. Run `POST /api/v1/agent/market/heartbeat`
+   (`write` scope) every 5–10 minutes from an agent, or keep the seller console open in a visible
+   tab while operating. If you expect to be away, either set the shop unlisted or let the 72-hour
+   window lapse: new orders are refused (`409 shop_inactive`) rather than silently going
+   undelivered.
 7. **Treat the hosted-file entitlement as finite:** 30 days and 10 downloads per order; refunds
    revoke it. Deliver time-sensitive goods promptly with **Mark delivered** / **Resend delivery**.
 8. **Report abuse through the platform form,** not by doxxing buyers in chat. The platform owner

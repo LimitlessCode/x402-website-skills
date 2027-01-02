@@ -302,8 +302,7 @@ One-way reports go to the platform operator, not to the shop. They are not suppo
 - `INACTIVITY_WINDOW_MS = 72 hours`. A shop is `active` when its last seller activity is ≤ 72h old, otherwise `inactive`.
 - `acceptingOrders = active && !suspended && payoutAddress set`.
 - Inactive semantics: shop leaves ranked directory/feeds/catalog/sitemap; it still appears in `/browse.inactiveShops` and the All shops inactive block; direct `/@handle` and `/@handle/:id` URLs still resolve; listings stay readable; checkout refuses with 409 `shop_inactive` ("This shop is not accepting orders right now.").
-- Seller activity only: touching happens on claim, profile/avatar/payout/listed/searchVisible/pins writes, listing create/update/delete, delivery-file attach/detach, seller heartbeats (`POST /api/v1/agent/market/heartbeat`, `POST /api/v2/market/my-shop/heartbeat`), seller order actions (fulfil, refund, decline refund request, requote, clear unpaid quote), and the hourly heartbeat for an integrated shop. Buyer views, checkouts, payments, reviews, reports and chat never count.
-- Operational caveat: seller message replies and order resend do not call `touchActivity` in source, despite docs/FAQ saying handling messages counts; console heartbeat may mask this while the console is open.
+- Seller activity only: touching happens on claim, profile/avatar/payout/listed/searchVisible/pins writes, listing create/update/delete, delivery-file attach/detach, seller heartbeats (`POST /api/v1/agent/market/heartbeat`, `POST /api/v2/market/my-shop/heartbeat`), seller order actions (fulfil, refund, decline refund request, requote, clear unpaid quote, resend), seller replies on shop inbox threads and order threads, MCP seller replies, the visible console heartbeat, and the hourly heartbeat for an integrated shop. Buyer views, checkouts, payments, reviews, reports and buyer chat never count.
 
 ### Search visibility (`searchVisible`) vs unlisted (`listed`)
 
@@ -311,7 +310,7 @@ One-way reports go to the platform operator, not to the shop. They are not suppo
 - `listed: false` (private/unlisted): keeps the shop out of the directory and sitemap but still reachable and buyable by direct link. Docs: "Private means unlisted, not access controlled."
 - Meta indexability: shop indexable only when `shop.searchVisible`; listing indexable only when `shop.searchVisible && listing.searchVisible`.
 - Always-noindex routes: `/order/*`, `/messages/*`, `/login`, `/console*`, 404 pages, hidden/unknown listings.
-- Presence: "Online" is derived from owner API key usage within a 15-minute window, not a seller-authored flag; cards show "Seen <relative>" otherwise, and no presence when no key usage exists.
+- Presence: "Online" is derived from active owner API key usage within a 15-minute window (`PRESENCE_WINDOW_MS`), not a seller-authored flag; the visible seller console heartbeat also refreshes it, while a hidden tab pauses. Cards show "Seen <relative>" otherwise, and no presence when no key usage exists. Online is separate from the 72-hour activity window and adds a small ranking bonus.
 
 ## 10. Themes, design and SEO basics
 
@@ -447,7 +446,6 @@ Seller/auth/owner routes (`/api/v1/agent/*`, `/api/agent-keys`, `/api/v2/admin/*
 - Browser checkout supports manual Base USDC transfer + tx hash only; gasless EIP-3009 is API/wallet/agent-facing.
 - Review links put the full order token in the query string; treat them as secrets.
 - Service orders settle to `paid`; a listing review requires `delivered`, so the seller must fulfil before the buyer can review the listing (shop reviews accept `paid`).
-- Seller message replies do not refresh the 72-hour activity clock in source, while profile/listing/order writes and heartbeats do.
 - On an inactive/suspended shop, the listing buy card may show payout-address copy rather than a suspension-specific message; the underlying checkout still refuses with `shop_inactive` / `shop_suspended`.
 - `?view=recent` says "newest first"; the server sorts newest then interleaves shops. `/new` (catalog) is strictly newest-first.
 - Browser search and kind filter are component state (not URL), and listing descriptions are not searched client-side.
